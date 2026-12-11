@@ -30,9 +30,12 @@
 #include <unordered_map>
 #include <random>
 #include <cassert>
+#include <cstdlib>
+#include <new>
 
 #include "structures/suffix_tree.hpp"
 #include "structures/union_find.hpp"
+#include "structures/flat_union_find.hpp"
 #include "structures/min_max_heap.hpp"
 #include "structures/immutable_list.hpp"
 #include "structures/stable_double.hpp"
@@ -41,6 +44,30 @@
 
 using namespace std;
 using namespace structures;
+
+// The number of times the global operator new has been called, so that tests
+// can check that an operation allocates nothing.
+static size_t allocation_count = 0;
+
+// These replacements are kept out of line. When GCC inlines them, it sees
+// malloc() and free() where it expects operator new and operator delete, and
+// with -Wall it warns that they do not match.
+__attribute__((noinline)) void* operator new(size_t size) {
+    allocation_count++;
+    void* memory = malloc(size == 0 ? 1 : size);
+    if (memory == nullptr) {
+        throw bad_alloc();
+    }
+    return memory;
+}
+
+__attribute__((noinline)) void operator delete(void* memory) noexcept {
+    free(memory);
+}
+
+__attribute__((noinline)) void operator delete(void* memory, size_t) noexcept {
+    free(memory);
+}
 
 size_t longest_overlap(string& str1, string& str2) {
     size_t max_possible = min(str1.size(), str2.size());
@@ -791,6 +818,144 @@ void test_union_find_with_random_examples() {
     cerr << "All randomized UnionFind tests successful!" << endl;
 }
 
+void test_flat_union_find_with_curated_examples() {
+    {
+        // Every item starts as the head of a group of its own.
+        FlatUnionFind union_find(4);
+        assert(union_find.size() == 4);
+        for (size_t i = 0; i < 4; i++) {
+            assert(union_find.find_group(i) == i);
+        }
+        vector<vector<size_t>> expected{{0}, {1}, {2}, {3}};
+        assert(union_find.all_groups() == expected);
+    }
+    {
+        // Heads, worked by hand from the rule. Ranks are shown as [rank].
+        FlatUnionFind union_find(6);
+        // 0[0] and 1[0] tie, so the second argument's head 1 wins and gets rank 1.
+        assert(union_find.union_groups(0, 1) == 1);
+        assert(union_find.find_group(0) == 1);
+        // 2[0] and 3[0] tie, so 3 wins and gets rank 1.
+        assert(union_find.union_groups(2, 3) == 3);
+        // Heads 1[1] and 3[1] tie, so 3 wins and gets rank 2.
+        assert(union_find.union_groups(0, 2) == 3);
+        // Head 3[2] outranks 4[0] as the first argument...
+        assert(union_find.union_groups(1, 4) == 3);
+        // ...and as the second.
+        assert(union_find.union_groups(5, 0) == 3);
+        // Items already in one group keep their head.
+        assert(union_find.union_groups(4, 5) == 3);
+        for (size_t i = 0; i < 6; i++) {
+            assert(union_find.find_group(i) == 3);
+        }
+        vector<vector<size_t>> expected{{0, 1, 2, 3, 4, 5}};
+        assert(union_find.all_groups() == expected);
+    }
+    {
+        // Groups come out in order of their smallest items, whatever their heads.
+        FlatUnionFind union_find(7);
+        union_find.union_groups(6, 0);
+        union_find.union_groups(5, 2);
+        union_find.union_groups(4, 3);
+        vector<vector<size_t>> expected{{0, 6}, {1}, {2, 5}, {3, 4}};
+        assert(union_find.all_groups() == expected);
+    }
+    {
+        FlatUnionFind union_find(0);
+        assert(union_find.size() == 0);
+        assert(union_find.all_groups().empty());
+    }
+    cerr << "All curated FlatUnionFind tests successful!" << endl;
+}
+
+void test_flat_union_find_with_random_examples() {
+    // A fixed seed, so that a failure can be repeated.
+    default_random_engine gen(5147);
+    for (size_t repetition = 0; repetition < 1000; repetition++) {
+        size_t size = 1 + repetition % 40;
+        FlatUnionFind union_find(size);
+
+        // The model: a label per item, which items share exactly when they are
+        // in one group, and for each label the head and rank that the rule in
+        // FlatUnionFind's documentation gives the group.
+        vector<size_t> label(size);
+        vector<size_t> head_of_label(size);
+        vector<size_t> rank_of_label(size, 0);
+        for (size_t i = 0; i < size; i++) {
+            label[i] = i;
+            head_of_label[i] = i;
+        }
+
+        uniform_int_distribution<size_t> pick_item(0, size - 1);
+        size_t operation_count = size * (1 + repetition % 4);
+        for (size_t k = 0; k < operation_count; k++) {
+            size_t i = pick_item(gen);
+            size_t j = pick_item(gen);
+            if (k % 3 == 0) {
+                // A find changes no head.
+                assert(union_find.find_group(i) == head_of_label[label[i]]);
+                continue;
+            }
+            size_t label_i = label[i];
+            size_t label_j = label[j];
+            size_t expected_head;
+            if (label_i == label_j) {
+                expected_head = head_of_label[label_i];
+            } else {
+                size_t kept_label = rank_of_label[label_i] > rank_of_label[label_j] ? label_i : label_j;
+                size_t lost_label = kept_label == label_i ? label_j : label_i;
+                if (rank_of_label[label_i] == rank_of_label[label_j]) {
+                    rank_of_label[kept_label]++;
+                }
+                for (size_t& l : label) {
+                    if (l == lost_label) {
+                        l = kept_label;
+                    }
+                }
+                expected_head = head_of_label[kept_label];
+            }
+            assert(union_find.union_groups(i, j) == expected_head);
+        }
+
+        // Every item has the head of its group in the model.
+        for (size_t i = 0; i < size; i++) {
+            assert(union_find.find_group(i) == head_of_label[label[i]]);
+        }
+
+        // all_groups() gives the model's groups, ordered by smallest item.
+        vector<vector<size_t>> expected_groups;
+        vector<size_t> group_of_label(size, size);
+        for (size_t i = 0; i < size; i++) {
+            if (group_of_label[label[i]] == size) {
+                group_of_label[label[i]] = expected_groups.size();
+                expected_groups.emplace_back();
+            }
+            expected_groups[group_of_label[label[i]]].push_back(i);
+        }
+        vector<vector<size_t>> groups = union_find.all_groups();
+        assert(groups == expected_groups);
+
+    }
+    cerr << "All randomized FlatUnionFind tests successful!" << endl;
+}
+
+void test_flat_union_find_allocates_nothing() {
+    size_t size = 1000;
+    FlatUnionFind union_find(size);
+    default_random_engine gen(5147);
+    uniform_int_distribution<size_t> pick_item(0, size - 1);
+    size_t allocations_before = allocation_count;
+    for (size_t k = 0; k < 10 * size; k++) {
+        union_find.union_groups(pick_item(gen), pick_item(gen));
+        union_find.find_group(pick_item(gen));
+    }
+    assert(allocation_count == allocations_before);
+    // The count does see allocations.
+    vector<vector<size_t>> groups = union_find.all_groups();
+    assert(allocation_count > allocations_before);
+    cerr << "FlatUnionFind allocation test successful!" << endl;
+}
+
 void check_min_max_heap_invariants(MinMaxHeap<int>& heap, list<int>& vals) {
     
     if (heap.size() != vals.size()) {
@@ -1361,6 +1526,9 @@ int main(void) {
     test_union_find_with_curated_examples();
     test_union_find_without_children_with_curated_examples();
     test_union_find_with_random_examples();
+    test_flat_union_find_with_curated_examples();
+    test_flat_union_find_with_random_examples();
+    test_flat_union_find_allocates_nothing();
     test_suffix_tree_with_curated_examples();
     test_suffix_tree_with_randomized_examples();
 }

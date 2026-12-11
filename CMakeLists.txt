@@ -35,6 +35,7 @@ endif()
 set (CMAKE_INSTALL_NAME_DIR "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}")
 
 add_library(structures_objs OBJECT
+    src/flat_union_find.cpp
     src/stable_double.cpp
     src/suffix_tree.cpp
     src/union_find.cpp
