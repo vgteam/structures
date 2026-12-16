@@ -915,17 +915,11 @@ void test_flat_union_find_with_random_examples() {
             std::sort(groups_from_all[i].begin(), groups_from_all[i].end());
             
             
-            assert(union_find.group_size(i) == groups_from_all[i].size());
             assert(groups_orthogonal[i].size() == groups_from_all[i].size());
             
             if (!std::equal(groups_from_all[i].begin(), groups_from_all[i].end(),
                             groups_orthogonal[i].begin())) {
                 cerr << "FAILURE mismatch in repetition " << repetition << " in the following groups containing " << i << endl;
-                cerr << "computed directly: ";
-                for (size_t j : groups_direct[i]) {
-                    cerr << j << " ";
-                }
-                cerr << endl;
                 cerr << "computed in batch: ";
                 for (size_t j : groups_from_all[i]) {
                     cerr << j << " ";

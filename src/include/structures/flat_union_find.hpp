@@ -122,21 +122,21 @@ inline size_t FlatUnionFind::union_groups(size_t i, size_t j) {
     // Use rank to try and limit subtree depth by putting the shorter subtree
     // under the taller one.
 
-    if (head_node_i.rank > head_node_j.rank) {
+    if (node_i.rank > node_j.rank) {
         // The first subtree is already known to be possibly taller.
         // Stick the second subtree under it.
-        head_node_j.parent = head_i;
+        node_j.parent = head_i;
         return head_i;
     }
 
     // Otherwise, the second subtree might be as tall as or taller than the
     // first.
     // Stick the first under it.
-    head_node_i.parent = head_j;
-    if (head_node_i.rank == head_node_j.rank) {
+    node_i.parent = head_j;
+    if (node_i.rank == node_j.rank) {
         // And if the first might have been just as tall, now the second
         // subtree might be 1 taller than that.
-        head_node_j.rank++;
+        node_j.rank++;
     }
     return head_j;
 }

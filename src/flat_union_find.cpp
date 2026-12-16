@@ -77,7 +77,7 @@ vector<vector<size_t>> FlatUnionFind::all_groups() {
         // TODO: Would a conditional to skip that be faster.
         item_group_rank[i] = head_rank;
         // And increase its size.
-        group_size_by_rank[rank]++;
+        group_size_by_rank[head_rank]++;
     }
 
     // Now allocate storage for the actual groups
