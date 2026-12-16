@@ -30,9 +30,12 @@
 #include <unordered_map>
 #include <random>
 #include <cassert>
+#include <cstdlib>
+#include <new>
 
 #include "structures/suffix_tree.hpp"
 #include "structures/union_find.hpp"
+#include "structures/fast_union_find.hpp"
 #include "structures/min_max_heap.hpp"
 #include "structures/immutable_list.hpp"
 #include "structures/stable_double.hpp"
@@ -456,7 +459,7 @@ void test_union_find_without_children_with_curated_examples() {
     }
     
     {
-        UnionFind union_find(10);
+        UnionFind union_find(10, false);
         union_find.union_groups(0, 1);
         union_find.union_groups(2, 3);
         union_find.union_groups(3, 4);
@@ -468,7 +471,7 @@ void test_union_find_without_children_with_curated_examples() {
     }
     
     {
-        UnionFind union_find(10);
+        UnionFind union_find(10, false);
         union_find.union_groups(0, 1);
         union_find.union_groups(2, 3);
         union_find.union_groups(3, 4);
@@ -789,6 +792,149 @@ void test_union_find_with_random_examples() {
     }
     
     cerr << "All randomized UnionFind tests successful!" << endl;
+}
+
+void test_fast_union_find_with_curated_examples() {
+    {
+        // Every item starts as the head of a group of its own.
+        FastUnionFind union_find(4);
+        assert(union_find.size() == 4);
+        for (size_t i = 0; i < 4; i++) {
+            assert(union_find.find_group(i) == i);
+        }
+        vector<vector<size_t>> expected{{0}, {1}, {2}, {3}};
+        assert(union_find.all_groups() == expected);
+    }
+    {
+        FastUnionFind union_find(6);
+        
+        // union_groups should return the ID of the resulting group.
+        size_t group = union_find.union_groups(0, 1);
+        assert(group == union_find.find_group(0));
+        assert(group == union_find.find_group(1));
+
+        group = union_find.union_groups(2, 3);
+        assert(group == union_find.find_group(2));
+        assert(group == union_find.find_group(3));
+        
+        group = union_find.union_groups(0, 2);
+        assert(group == union_find.find_group(0));
+        assert(group == union_find.find_group(2));
+        
+        group = union_find.union_groups(1, 4);
+        assert(group == union_find.find_group(1));
+        assert(group == union_find.find_group(4));
+        
+        group = union_find.union_groups(5, 0);
+        assert(group == union_find.find_group(5));
+        assert(group == union_find.find_group(0));
+        
+        // These are already in one group now, so the assigned group ID should
+        // not change.
+        size_t new_group = union_find.union_groups(4, 5);
+        assert(new_group == group);
+        
+        // Now everything should be in one group.
+        for (size_t i = 0; i < 6; i++) {
+            assert(union_find.find_group(i) == group);
+        }
+        vector<vector<size_t>> expected{{0, 1, 2, 3, 4, 5}};
+        assert(union_find.all_groups() == expected);
+    }
+    {
+        // Groups come out in order of their smallest items, and each group is sorted.
+        FastUnionFind union_find(7);
+        union_find.union_groups(6, 0);
+        union_find.union_groups(5, 2);
+        union_find.union_groups(4, 3);
+        vector<vector<size_t>> expected{{0, 6}, {1}, {2, 5}, {3, 4}};
+        assert(union_find.all_groups() == expected);
+    }
+    {
+        // An empty union-find universe works correctly
+        FastUnionFind union_find(0);
+        assert(union_find.size() == 0);
+        assert(union_find.all_groups().empty());
+    }
+    cerr << "All curated FastUnionFind tests successful!" << endl;
+}
+
+void test_fast_union_find_with_random_examples() {
+    // TODO: Deduplicate with test_union_find_with_random_examples.
+
+    for (size_t repetition = 0; repetition < 1000; repetition++) {
+        
+        FastUnionFind union_find(30);
+        
+        vector<pair<size_t, size_t>> unions = random_unions(union_find.size());
+        
+        vector<unordered_set<size_t>*> group_set_of(union_find.size());
+        vector<unordered_set<size_t>> group_sets(union_find.size());
+        for (size_t i = 0; i < union_find.size(); i++) {
+            group_set_of[i] = &group_sets[i];
+            group_sets[i].insert(i);
+        }
+        
+        for (pair<size_t, size_t> idxs : unions) {
+            union_find.union_groups(idxs.first, idxs.second);
+            
+            auto group_set_1 = group_set_of[idxs.first];
+            auto group_set_2 = group_set_of[idxs.second];
+            if (group_set_1 == group_set_2) {
+                continue;
+            }
+            for (size_t i : *group_set_2) {
+                group_set_1->insert(i);
+                group_set_of[i] = group_set_1;
+            }
+            group_set_2->clear();
+        }
+        
+        vector<vector<size_t>> groups_from_all(union_find.size());
+        vector<vector<size_t>> groups_orthogonal(union_find.size());
+        
+        {
+            vector<vector<size_t>> groups = union_find.all_groups();
+            for (vector<size_t>& group : groups) {
+                for (size_t i : group) {
+                    groups_from_all[i] = group;
+                }
+            }
+        }
+        
+        for (size_t i = 0; i < union_find.size(); i++) {
+            vector<size_t>& group = groups_orthogonal[i];
+            for (size_t j : *group_set_of[i]) {
+                group.push_back(j);
+            }
+        }
+        
+        for (size_t i = 0; i < union_find.size(); i++) {
+            
+            std::sort(groups_orthogonal[i].begin(), groups_orthogonal[i].end());
+            std::sort(groups_from_all[i].begin(), groups_from_all[i].end());
+            
+            
+            assert(groups_orthogonal[i].size() == groups_from_all[i].size());
+            
+            if (!std::equal(groups_from_all[i].begin(), groups_from_all[i].end(),
+                            groups_orthogonal[i].begin())) {
+                cerr << "FAILURE mismatch in repetition " << repetition << " in the following groups containing " << i << endl;
+                cerr << "computed in batch: ";
+                for (size_t j : groups_from_all[i]) {
+                    cerr << j << " ";
+                }
+                cerr << endl;
+                cerr << "groups formed by unions: ";
+                for (pair<size_t, size_t> idxs : unions) {
+                    cerr << "(" << idxs.first << "," << idxs.second << ") ";
+                }
+                cerr << endl;
+            }
+        }
+    }
+    
+    cerr << "All randomized FastUnionFind tests successful!" << endl;
 }
 
 void check_min_max_heap_invariants(MinMaxHeap<int>& heap, list<int>& vals) {
@@ -1361,6 +1507,8 @@ int main(void) {
     test_union_find_with_curated_examples();
     test_union_find_without_children_with_curated_examples();
     test_union_find_with_random_examples();
+    test_fast_union_find_with_curated_examples();
+    test_fast_union_find_with_random_examples();
     test_suffix_tree_with_curated_examples();
     test_suffix_tree_with_randomized_examples();
 }
