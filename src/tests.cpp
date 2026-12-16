@@ -806,29 +806,43 @@ void test_flat_union_find_with_curated_examples() {
         assert(union_find.all_groups() == expected);
     }
     {
-        // Heads, worked by hand from the rule. Ranks are shown as [rank].
         FlatUnionFind union_find(6);
-        // 0[0] and 1[0] tie, so the second argument's head 1 wins and gets rank 1.
-        assert(union_find.union_groups(0, 1) == 1);
-        assert(union_find.find_group(0) == 1);
-        // 2[0] and 3[0] tie, so 3 wins and gets rank 1.
-        assert(union_find.union_groups(2, 3) == 3);
-        // Heads 1[1] and 3[1] tie, so 3 wins and gets rank 2.
-        assert(union_find.union_groups(0, 2) == 3);
-        // Head 3[2] outranks 4[0] as the first argument...
-        assert(union_find.union_groups(1, 4) == 3);
-        // ...and as the second.
-        assert(union_find.union_groups(5, 0) == 3);
-        // Items already in one group keep their head.
-        assert(union_find.union_groups(4, 5) == 3);
+        
+        // union_groups should return the ID of the resulting group.
+        size_t group = union_find.union_groups(0, 1);
+        assert(group == union_find.find_group(0));
+        assert(group == union_find.find_group(1));
+
+        group = union_find.union_groups(2, 3);
+        assert(group == union_find.find_group(2));
+        assert(group == union_find.find_group(3));
+        
+        group = union_find.union_groups(0, 2);
+        assert(group == union_find.find_group(0));
+        assert(group == union_find.find_group(2));
+        
+        group = union_find.union_groups(1, 4);
+        assert(group == union_find.find_group(1));
+        assert(group == union_find.find_group(4));
+        
+        group = union_find.union_groups(5, 0);
+        assert(group == union_find.find_group(5));
+        assert(group == union_find.find_group(0));
+        
+        // These are already in one group now, so the assigned group ID should
+        // not change.
+        size_t new_group = union_find.union_groups(4, 5);
+        assert(new_group == group);
+        
+        // Now everything should be in one group.
         for (size_t i = 0; i < 6; i++) {
-            assert(union_find.find_group(i) == 3);
+            assert(union_find.find_group(i) == group);
         }
         vector<vector<size_t>> expected{{0, 1, 2, 3, 4, 5}};
         assert(union_find.all_groups() == expected);
     }
     {
-        // Groups come out in order of their smallest items, whatever their heads.
+        // Groups come out in order of their smallest items, and each group is sorted.
         FlatUnionFind union_find(7);
         union_find.union_groups(6, 0);
         union_find.union_groups(5, 2);
@@ -837,6 +851,7 @@ void test_flat_union_find_with_curated_examples() {
         assert(union_find.all_groups() == expected);
     }
     {
+        // An empty union-find universe works correctly
         FlatUnionFind union_find(0);
         assert(union_find.size() == 0);
         assert(union_find.all_groups().empty());

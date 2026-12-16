@@ -55,6 +55,9 @@ public:
     /// Merge the group containing item i with the group containing item j.
     ///
     /// Returns the ID of the merged group.
+    ///
+    /// If the items were already in the same group, the group ID will not
+    /// change.
     inline size_t union_groups(size_t i, size_t j);
 
     /// Get all of the groups.
