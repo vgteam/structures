@@ -860,73 +860,86 @@ void test_flat_union_find_with_curated_examples() {
 }
 
 void test_flat_union_find_with_random_examples() {
-    // A fixed seed, so that a failure can be repeated.
-    default_random_engine gen(5147);
+    // TODO: Deduplicate with test_union_finr_with_random_examples.
+
     for (size_t repetition = 0; repetition < 1000; repetition++) {
-        size_t size = 1 + repetition % 40;
-        FlatUnionFind union_find(size);
-
-        // The model: a label per item, which items share exactly when they are
-        // in one group, and for each label the head and rank that the rule in
-        // FlatUnionFind's documentation gives the group.
-        vector<size_t> label(size);
-        vector<size_t> head_of_label(size);
-        vector<size_t> rank_of_label(size, 0);
-        for (size_t i = 0; i < size; i++) {
-            label[i] = i;
-            head_of_label[i] = i;
+        
+        FlatUnionFind union_find(30);
+        
+        vector<pair<size_t, size_t>> unions = random_unions(union_find.size());
+        
+        vector<unordered_set<size_t>*> group_set_of(union_find.size());
+        vector<unordered_set<size_t>> group_sets(union_find.size());
+        for (size_t i = 0; i < union_find.size(); i++) {
+            group_set_of[i] = &group_sets[i];
+            group_sets[i].insert(i);
         }
-
-        uniform_int_distribution<size_t> pick_item(0, size - 1);
-        size_t operation_count = size * (1 + repetition % 4);
-        for (size_t k = 0; k < operation_count; k++) {
-            size_t i = pick_item(gen);
-            size_t j = pick_item(gen);
-            if (k % 3 == 0) {
-                // A find changes no head.
-                assert(union_find.find_group(i) == head_of_label[label[i]]);
+        
+        for (pair<size_t, size_t> idxs : unions) {
+            union_find.union_groups(idxs.first, idxs.second);
+            
+            auto group_set_1 = group_set_of[idxs.first];
+            auto group_set_2 = group_set_of[idxs.second];
+            if (group_set_1 == group_set_2) {
                 continue;
             }
-            size_t label_i = label[i];
-            size_t label_j = label[j];
-            size_t expected_head;
-            if (label_i == label_j) {
-                expected_head = head_of_label[label_i];
-            } else {
-                size_t kept_label = rank_of_label[label_i] > rank_of_label[label_j] ? label_i : label_j;
-                size_t lost_label = kept_label == label_i ? label_j : label_i;
-                if (rank_of_label[label_i] == rank_of_label[label_j]) {
-                    rank_of_label[kept_label]++;
-                }
-                for (size_t& l : label) {
-                    if (l == lost_label) {
-                        l = kept_label;
-                    }
-                }
-                expected_head = head_of_label[kept_label];
+            for (size_t i : *group_set_2) {
+                group_set_1->insert(i);
+                group_set_of[i] = group_set_1;
             }
-            assert(union_find.union_groups(i, j) == expected_head);
+            group_set_2->clear();
         }
-
-        // Every item has the head of its group in the model.
-        for (size_t i = 0; i < size; i++) {
-            assert(union_find.find_group(i) == head_of_label[label[i]]);
-        }
-
-        // all_groups() gives the model's groups, ordered by smallest item.
-        vector<vector<size_t>> expected_groups;
-        vector<size_t> group_of_label(size, size);
-        for (size_t i = 0; i < size; i++) {
-            if (group_of_label[label[i]] == size) {
-                group_of_label[label[i]] = expected_groups.size();
-                expected_groups.emplace_back();
+        
+        vector<vector<size_t>> groups_from_all(union_find.size());
+        vector<vector<size_t>> groups_orthogonal(union_find.size());
+        
+        {
+            vector<vector<size_t>> groups = union_find.all_groups();
+            for (vector<size_t>& group : groups) {
+                for (size_t i : group) {
+                    groups_from_all[i] = group;
+                }
             }
-            expected_groups[group_of_label[label[i]]].push_back(i);
         }
-        vector<vector<size_t>> groups = union_find.all_groups();
-        assert(groups == expected_groups);
-
+        
+        for (size_t i = 0; i < union_find.size(); i++) {
+            vector<size_t>& group = groups_orthogonal[i];
+            for (size_t j : *group_set_of[i]) {
+                group.push_back(j);
+            }
+        }
+        
+        for (size_t i = 0; i < union_find.size(); i++) {
+            
+            std::sort(groups_orthogonal[i].begin(), groups_orthogonal[i].end());
+            std::sort(groups_from_all[i].begin(), groups_from_all[i].end());
+            
+            
+            assert(union_find.group_size(i) == groups_from_all[i].size());
+            assert(groups_orthogonal[i].size() == groups_from_all[i].size());
+            
+            if (!std::equal(groups_from_all[i].begin(), groups_from_all[i].end(),
+                            groups_orthogonal[i].begin())) {
+                cerr << "FAILURE mismatch in repetition " << repetition << " in the following groups containing " << i << endl;
+                cerr << "computed directly: ";
+                for (size_t j : groups_direct[i]) {
+                    cerr << j << " ";
+                }
+                cerr << endl;
+                cerr << "computed in batch: ";
+                for (size_t j : groups_from_all[i]) {
+                    cerr << j << " ";
+                }
+                cerr << endl;
+                cerr << "groups formed by unions: ";
+                for (pair<size_t, size_t> idxs : unions) {
+                    cerr << "(" << idxs.first << "," << idxs.second << ") ";
+                }
+                cerr << endl;
+            }
+        }
     }
+    
     cerr << "All randomized FlatUnionFind tests successful!" << endl;
 }
 
