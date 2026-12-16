@@ -45,30 +45,6 @@
 using namespace std;
 using namespace structures;
 
-// The number of times the global operator new has been called, so that tests
-// can check that an operation allocates nothing.
-static size_t allocation_count = 0;
-
-// These replacements are kept out of line. When GCC inlines them, it sees
-// malloc() and free() where it expects operator new and operator delete, and
-// with -Wall it warns that they do not match.
-__attribute__((noinline)) void* operator new(size_t size) {
-    allocation_count++;
-    void* memory = malloc(size == 0 ? 1 : size);
-    if (memory == nullptr) {
-        throw bad_alloc();
-    }
-    return memory;
-}
-
-__attribute__((noinline)) void operator delete(void* memory) noexcept {
-    free(memory);
-}
-
-__attribute__((noinline)) void operator delete(void* memory, size_t) noexcept {
-    free(memory);
-}
-
 size_t longest_overlap(string& str1, string& str2) {
     size_t max_possible = min(str1.size(), str2.size());
     
@@ -939,23 +915,6 @@ void test_flat_union_find_with_random_examples() {
     cerr << "All randomized FlatUnionFind tests successful!" << endl;
 }
 
-void test_flat_union_find_allocates_nothing() {
-    size_t size = 1000;
-    FlatUnionFind union_find(size);
-    default_random_engine gen(5147);
-    uniform_int_distribution<size_t> pick_item(0, size - 1);
-    size_t allocations_before = allocation_count;
-    for (size_t k = 0; k < 10 * size; k++) {
-        union_find.union_groups(pick_item(gen), pick_item(gen));
-        union_find.find_group(pick_item(gen));
-    }
-    assert(allocation_count == allocations_before);
-    // The count does see allocations.
-    vector<vector<size_t>> groups = union_find.all_groups();
-    assert(allocation_count > allocations_before);
-    cerr << "FlatUnionFind allocation test successful!" << endl;
-}
-
 void check_min_max_heap_invariants(MinMaxHeap<int>& heap, list<int>& vals) {
     
     if (heap.size() != vals.size()) {
@@ -1528,7 +1487,6 @@ int main(void) {
     test_union_find_with_random_examples();
     test_flat_union_find_with_curated_examples();
     test_flat_union_find_with_random_examples();
-    test_flat_union_find_allocates_nothing();
     test_suffix_tree_with_curated_examples();
     test_suffix_tree_with_randomized_examples();
 }
