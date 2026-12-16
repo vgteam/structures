@@ -36,8 +36,13 @@ size_t FlatUnionFind::size() const {
 }
 
 vector<vector<size_t>> FlatUnionFind::all_groups() {
-    // Number the groups in the order their smallest items come, and count the
-    // items in each, so that each group's vector is allocated once.
+    // TODO: We use a complex, automatically-generated two-pass approach here
+    // to get the size of the group vectors in advance, to avoid reallocating
+    // them. We also cache destination group information to avoid duplicate
+    // find calls. We should profile the other option in both cases and make
+    // sure this way is actually faster.
+
+
     constexpr size_t UNSET = numeric_limits<size_t>::max();
 
     // Here we're going to use "rank" to refer to the order of a group among
@@ -47,29 +52,30 @@ vector<vector<size_t>> FlatUnionFind::all_groups() {
     // each group when we first see it, so groups come out ranked by the
     // lowest-numbered item they contain.
     
-    // This holds the rank for the group headed by each item.
-    // It is indexed by group ID, which is also the item number of the group head.
-    // In the worst case where nothing has been merged, each item might be a group head, so we allocate slots for all of them.
-    vector<size_t> head_group_rank(uf_nodes.size(), UNSET);
     // This is the group rank among returned groups that each item will be put into. 
-    vector<size_t> item_group_rank(uf_nodes.size());
-    // This is the size of each group by rank.
+    vector<size_t> item_group_rank(uf_nodes.size(), UNSET);
+    // This is the size of each group, by rank.
     vector<size_t> group_size_by_rank;
 
     
     for (size_t i = 0; i < uf_nodes.size(); i++) {
         // For each item
-        // Find the rank of the group headed by the head of its group.
-        size_t& rank = head_group_rank[find_group(i)];
-        if (rank == UNSET) {
-            // This item is the lowest-numbered item in that group.
+        // Find the rank of the group that the head of its group will go into.
+        size_t& head_rank = item_group_rank[find_group(i)];
+        if (head_rank == UNSET) {
+            // If the head's group rank is still unset, we haven't seen
+            // anything in this group yet.
+            // So this item is the lowest-numbered item in its group.
             // So assign the next available group rank.
-            rank = group_size_by_rank.size();
-            // And create a counter to track that group's size.
+            head_rank = group_size_by_rank.size();
+            // And create a counter to track the group's size.
             group_size_by_rank.push_back(0);
         }
         // Remember that this item is in the group with this rank.
-        item_group_rank[i] = rank;
+        // If this item was the head, we're assigning the value to itself,
+        // which is safe.
+        // TODO: Would a conditional to skip that be faster.
+        item_group_rank[i] = head_rank;
         // And increase its size.
         group_size_by_rank[rank]++;
     }
@@ -82,6 +88,7 @@ vector<vector<size_t>> FlatUnionFind::all_groups() {
 
     for (size_t i = 0; i < uf_nodes.size(); i++) {
         // Put each item into the group with the right rank.
+        // Since we're going in item order, each group comes out sorted.
         groups[item_group_rank[i]].push_back(i);
     }
     return groups;
