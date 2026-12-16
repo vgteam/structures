@@ -483,7 +483,7 @@ void test_union_find_without_children_with_curated_examples() {
     }
     
     {
-        UnionFind union_find(10);
+        UnionFind union_find(10, false);
         union_find.union_groups(0, 1);
         union_find.union_groups(2, 3);
         union_find.union_groups(3, 4);
@@ -495,7 +495,7 @@ void test_union_find_without_children_with_curated_examples() {
     }
     
     {
-        UnionFind union_find(10);
+        UnionFind union_find(10, false);
         union_find.union_groups(0, 1);
         union_find.union_groups(2, 3);
         union_find.union_groups(3, 4);
