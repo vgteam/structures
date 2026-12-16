@@ -16,7 +16,7 @@
 // under the License.
 
 
-#include "structures/flat_union_find.hpp"
+#include "structures/fast_union_find.hpp"
 
 #include <limits>
 
@@ -24,18 +24,18 @@ namespace structures {
 
 using namespace std;
 
-FlatUnionFind::FlatUnionFind(size_t size) : uf_nodes(size) {
+FastUnionFind::FastUnionFind(size_t size) : uf_nodes(size) {
     for (size_t i = 0; i < size; i++) {
         uf_nodes[i].parent = i;
         uf_nodes[i].rank = 0;
     }
 }
 
-size_t FlatUnionFind::size() const {
+size_t FastUnionFind::size() const {
     return uf_nodes.size();
 }
 
-vector<vector<size_t>> FlatUnionFind::all_groups() {
+vector<vector<size_t>> FastUnionFind::all_groups() {
     // TODO: We use a complex, automatically-generated two-pass approach here
     // to get the size of the group vectors in advance, to avoid reallocating
     // them. We also cache destination group information to avoid duplicate

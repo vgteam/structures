@@ -16,13 +16,13 @@
 // under the License.
 
 
-//  flat_union_find.hpp
+//  fast_union_find.hpp
 //
-// Contains an implementation of a custom union-find with very basic capabilities.
+// Contains an implementation of a custom speed-optimized union-find with very basic capabilities.
 //
 
-#ifndef structures_flat_union_find_hpp
-#define structures_flat_union_find_hpp
+#ifndef structures_fast_union_find_hpp
+#define structures_fast_union_find_hpp
 
 #include <vector>
 #include <cstddef>
@@ -39,10 +39,10 @@ using namespace std;
  * keeps everything in one memory block and doesn't need to allocate/deallocate
  * when doing unions and finds.
  */
-class FlatUnionFind {
+class FastUnionFind {
 public:
     /// Initialize to the given number of disjoint items. 
-    FlatUnionFind(size_t size);
+    FastUnionFind(size_t size);
 
     /// Get the total number of items.
     size_t size() const;
@@ -87,7 +87,7 @@ private:
 
 // These are inline for speed
 
-inline size_t FlatUnionFind::find_group(size_t i) {
+inline size_t FastUnionFind::find_group(size_t i) {
     // Start at this item's node
     size_t head = i;
     while (uf_nodes[head].parent != head) {
@@ -104,7 +104,7 @@ inline size_t FlatUnionFind::find_group(size_t i) {
     return head;
 }
 
-inline size_t FlatUnionFind::union_groups(size_t i, size_t j) {
+inline size_t FastUnionFind::union_groups(size_t i, size_t j) {
     // TODO: This is nearly identical to UnionFind's union_groups; is there a
     // way we could make them share code?
 
@@ -143,4 +143,4 @@ inline size_t FlatUnionFind::union_groups(size_t i, size_t j) {
 
 }
 
-#endif /* structures_flat_union_find_hpp */
+#endif /* structures_fast_union_find_hpp */

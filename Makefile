@@ -4,10 +4,10 @@ INCSEARCHDIR = $(SRCDIR)/include
 INCDIR = $(INCSEARCHDIR)/structures
 BINDIR = bin
 LIBDIR = lib
-LIBOBJ = $(OBJDIR)/union_find.o $(OBJDIR)/flat_union_find.o $(OBJDIR)/suffix_tree.o $(OBJDIR)/stable_double.o 
+LIBOBJ = $(OBJDIR)/union_find.o $(OBJDIR)/fast_union_find.o $(OBJDIR)/suffix_tree.o $(OBJDIR)/stable_double.o 
 LIB = $(LIBDIR)/libstructures.a
 TESTOBJ =$(OBJDIR)/tests.o
-HEADERS = $(INCDIR)/suffix_tree.hpp $(INCDIR)/union_find.hpp $(INCDIR)/flat_union_find.hpp $(INCDIR)/min_max_heap.hpp $(INCDIR)/immutable_list.hpp $(INCDIR)/stable_double.hpp $(INCDIR)/rank_pairing_heap.hpp
+HEADERS = $(INCDIR)/suffix_tree.hpp $(INCDIR)/union_find.hpp $(INCDIR)/fast_union_find.hpp $(INCDIR)/min_max_heap.hpp $(INCDIR)/immutable_list.hpp $(INCDIR)/stable_double.hpp $(INCDIR)/rank_pairing_heap.hpp
 CXX = g++
 CPPFLAGS += -std=c++11 -g -O3 -I$(INCSEARCHDIR)
 
@@ -28,8 +28,8 @@ $(OBJDIR)/suffix_tree.o: $(SRCDIR)/suffix_tree.cpp $(INCDIR)/suffix_tree.hpp
 $(OBJDIR)/union_find.o: $(SRCDIR)/union_find.cpp $(INCDIR)/union_find.hpp
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $(SRCDIR)/union_find.cpp -o $(OBJDIR)/union_find.o 
 
-$(OBJDIR)/flat_union_find.o: $(SRCDIR)/flat_union_find.cpp $(INCDIR)/flat_union_find.hpp
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $(SRCDIR)/flat_union_find.cpp -o $(OBJDIR)/flat_union_find.o 
+$(OBJDIR)/fast_union_find.o: $(SRCDIR)/fast_union_find.cpp $(INCDIR)/fast_union_find.hpp
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $(SRCDIR)/fast_union_find.cpp -o $(OBJDIR)/fast_union_find.o 
 
 $(OBJDIR)/stable_double.o: $(SRCDIR)/stable_double.cpp $(INCDIR)/stable_double.hpp
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $(SRCDIR)/stable_double.cpp -o $(OBJDIR)/stable_double.o 

@@ -35,7 +35,7 @@
 
 #include "structures/suffix_tree.hpp"
 #include "structures/union_find.hpp"
-#include "structures/flat_union_find.hpp"
+#include "structures/fast_union_find.hpp"
 #include "structures/min_max_heap.hpp"
 #include "structures/immutable_list.hpp"
 #include "structures/stable_double.hpp"
@@ -794,10 +794,10 @@ void test_union_find_with_random_examples() {
     cerr << "All randomized UnionFind tests successful!" << endl;
 }
 
-void test_flat_union_find_with_curated_examples() {
+void test_fast_union_find_with_curated_examples() {
     {
         // Every item starts as the head of a group of its own.
-        FlatUnionFind union_find(4);
+        FastUnionFind union_find(4);
         assert(union_find.size() == 4);
         for (size_t i = 0; i < 4; i++) {
             assert(union_find.find_group(i) == i);
@@ -806,7 +806,7 @@ void test_flat_union_find_with_curated_examples() {
         assert(union_find.all_groups() == expected);
     }
     {
-        FlatUnionFind union_find(6);
+        FastUnionFind union_find(6);
         
         // union_groups should return the ID of the resulting group.
         size_t group = union_find.union_groups(0, 1);
@@ -843,7 +843,7 @@ void test_flat_union_find_with_curated_examples() {
     }
     {
         // Groups come out in order of their smallest items, and each group is sorted.
-        FlatUnionFind union_find(7);
+        FastUnionFind union_find(7);
         union_find.union_groups(6, 0);
         union_find.union_groups(5, 2);
         union_find.union_groups(4, 3);
@@ -852,19 +852,19 @@ void test_flat_union_find_with_curated_examples() {
     }
     {
         // An empty union-find universe works correctly
-        FlatUnionFind union_find(0);
+        FastUnionFind union_find(0);
         assert(union_find.size() == 0);
         assert(union_find.all_groups().empty());
     }
-    cerr << "All curated FlatUnionFind tests successful!" << endl;
+    cerr << "All curated FastUnionFind tests successful!" << endl;
 }
 
-void test_flat_union_find_with_random_examples() {
-    // TODO: Deduplicate with test_union_finr_with_random_examples.
+void test_fast_union_find_with_random_examples() {
+    // TODO: Deduplicate with test_union_find_with_random_examples.
 
     for (size_t repetition = 0; repetition < 1000; repetition++) {
         
-        FlatUnionFind union_find(30);
+        FastUnionFind union_find(30);
         
         vector<pair<size_t, size_t>> unions = random_unions(union_find.size());
         
@@ -934,7 +934,7 @@ void test_flat_union_find_with_random_examples() {
         }
     }
     
-    cerr << "All randomized FlatUnionFind tests successful!" << endl;
+    cerr << "All randomized FastUnionFind tests successful!" << endl;
 }
 
 void check_min_max_heap_invariants(MinMaxHeap<int>& heap, list<int>& vals) {
@@ -1507,8 +1507,8 @@ int main(void) {
     test_union_find_with_curated_examples();
     test_union_find_without_children_with_curated_examples();
     test_union_find_with_random_examples();
-    test_flat_union_find_with_curated_examples();
-    test_flat_union_find_with_random_examples();
+    test_fast_union_find_with_curated_examples();
+    test_fast_union_find_with_random_examples();
     test_suffix_tree_with_curated_examples();
     test_suffix_tree_with_randomized_examples();
 }
